@@ -1,0 +1,15 @@
+@"
+.env
+.env.*
+__pycache__/
+*.pyc
+node_modules/
+.next/
+dist/
+build/
+platform.db
+*.sqlite
+*.sqlite3
+coverage/
+.vscode/
+"@ | Set-Content .gitignore

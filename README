@@ -1,0 +1,29 @@
+@"
+# Multi-Agent Data Analytics Platform
+
+A production-ready Multi-Agent Data Analytics Platform built with Next.js, FastAPI, LangGraph, Gemini AI, PostgreSQL, Pandas, Plotly, and Docker.
+
+## Features
+
+- CSV/XLSX Upload
+- Natural Language Data Queries
+- LangGraph Multi-Agent Workflow
+- SQL Generation
+- Analytics & Forecasting
+- Interactive Plotly Dashboards
+- PDF/HTML Report Generation
+- JWT Authentication
+- Docker Deployment
+
+## Tech Stack
+
+- Next.js
+- FastAPI
+- PostgreSQL
+- LangGraph
+- Gemini AI
+- Pandas
+- Plotly
+- Docker
+
+"@ | Set-Content README.md
