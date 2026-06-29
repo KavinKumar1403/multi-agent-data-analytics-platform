@@ -33,19 +33,42 @@ def query_platform(
         )
 
     # 2. Get or create ChatSession
-    session_id = request.session_id
+    # If the requested session_id already exists, reuse the existing row
+    # for the same user; otherwise generate a new id to avoid PK conflicts.
+    requested_session_id = request.session_id
     session = db.query(ChatSession).filter(
-        ChatSession.id == session_id,
-        ChatSession.user_id == current_user.id
+        ChatSession.id == requested_session_id,
+        ChatSession.user_id == current_user.id,
     ).first()
-    
-    if not session:
-        # Generate new session with short title based on query
-        title = request.user_query[:50] + ("..." if len(request.user_query) > 50 else "")
-        session = ChatSession(id=session_id, user_id=current_user.id, title=title)
-        db.add(session)
-        db.commit()
-        db.refresh(session)
+
+    if session is None:
+        existing_any_user = db.query(ChatSession).filter(
+            ChatSession.id == requested_session_id
+        ).first()
+
+        if existing_any_user is not None and existing_any_user.user_id == current_user.id:
+            session = existing_any_user
+        else:
+            safe_session_id = requested_session_id
+            if existing_any_user is not None:
+                safe_session_id = f"{requested_session_id}-{uuid.uuid4().hex[:8]}"
+
+            title = request.user_query[:50] + ("..." if len(request.user_query) > 50 else "")
+            session = ChatSession(
+                id=safe_session_id,
+                user_id=current_user.id,
+                title=title,
+            )
+            db.add(session)
+            db.commit()
+            db.refresh(session)
+
+
+
+
+
+
+
 
     # 3. Add User Prompt to Message History
     user_msg = ChatMessage(

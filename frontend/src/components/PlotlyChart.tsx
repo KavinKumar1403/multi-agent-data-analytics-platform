@@ -12,7 +12,8 @@ export default function PlotlyChart({ specString }: PlotlyChartProps) {
   useEffect(() => {
     if (!chartRef.current || !specString) return;
 
-    let PlotlyInstance: any = null;
+    type PlotlyType = { newPlot: (...args: unknown[]) => void; purge: (container: HTMLElement) => void };
+    let PlotlyInstance: PlotlyType | null = null;
     const container = chartRef.current;
 
     const renderChart = async () => {
@@ -31,7 +32,7 @@ export default function PlotlyChart({ specString }: PlotlyChartProps) {
           spec.layout.margin = spec.layout.margin || { t: 50, r: 30, b: 50, l: 50 };
         }
 
-        PlotlyInstance.newPlot(container, spec.data, spec.layout, {
+        PlotlyInstance?.newPlot(container, spec.data, spec.layout, {
           responsive: true,
           displayModeBar: 'hover',
         });

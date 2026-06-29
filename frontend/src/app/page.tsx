@@ -8,7 +8,6 @@ import {
   Send, 
   Download, 
   LogOut, 
-  User as UserIcon, 
   FileSpreadsheet, 
   Terminal, 
   TrendingUp, 
@@ -66,6 +65,7 @@ export default function Home() {
   // UI states
   const [isQuerying, setIsQuerying] = useState(false);
   const [queryError, setQueryError] = useState<string | null>(null);
+
   const chatEndRef = useRef<HTMLDivElement>(null);
 
   // 1. Check Auth state on load
@@ -89,18 +89,6 @@ export default function Home() {
   }, []);
 
   // 2. Fetch workspace items when authenticated
-  useEffect(() => {
-    if (isAuthenticated) {
-      loadFiles();
-      loadSessions();
-    }
-  }, [isAuthenticated]);
-
-  // 3. Scroll to bottom of chat
-  useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, isQuerying]);
-
   const loadFiles = async () => {
     try {
       const fileList = await api.listFiles();
@@ -110,6 +98,26 @@ export default function Home() {
       }
     } catch (err) {
       console.error('Failed to load files', err);
+    }
+  };
+
+  const startNewSession = () => {
+    const newId = crypto.randomUUID ? crypto.randomUUID() : `session-${Date.now()}`;
+    setCurrentSessionId(newId);
+    setMessages([]);
+  };
+
+  const loadSessionDetails = async (sessionId: string) => {
+    setCurrentSessionId(sessionId);
+    try {
+      const sessionData = await api.getSessionDetail(sessionId);
+      // Sort messages chronologically by timestamp
+      const sortedMsgs = [...sessionData.messages].sort(
+        (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+      );
+      setMessages(sortedMsgs);
+    } catch (err) {
+      console.error('Failed to load session details', err);
     }
   };
 
@@ -127,25 +135,24 @@ export default function Home() {
     }
   };
 
-  const loadSessionDetails = async (sessionId: string) => {
-    setCurrentSessionId(sessionId);
-    try {
-      const sessionData = await api.getSessionDetail(sessionId);
-      // Sort messages chronologically by timestamp
-      const sortedMsgs = [...sessionData.messages].sort(
-        (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
-      );
-      setMessages(sortedMsgs);
-    } catch (err) {
-      console.error('Failed to load session details', err);
-    }
-  };
+  // 2. Fetch workspace items when authenticated
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    // declare local wrappers to keep hook purity/ordering simple
+    const run = async () => {
+      await loadFiles();
+      await loadSessions();
+    };
+    run();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAuthenticated]);
 
-  const startNewSession = () => {
-    const newId = crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).substring(2);
-    setCurrentSessionId(newId);
-    setMessages([]);
-  };
+  // 3. Scroll to bottom of chat
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, isQuerying]);
+
+
 
   const handleUploadSuccess = (fileId: number, filename: string, columns: Record<string, string>) => {
     loadFiles();
@@ -208,8 +215,9 @@ export default function Home() {
 
       // Reload sessions to update title if it was new
       loadSessions();
-    } catch (err: any) {
-      setQueryError(err.message || 'Error executing agent query');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Error executing agent query';
+      setQueryError(msg);
       setMessages(prev => prev.filter(m => m.id !== tempUserMsg.id));
     } finally {
       setIsQuerying(false);
@@ -319,6 +327,29 @@ export default function Home() {
             <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-1">Import Dataset</h3>
             <FileUpload onUploadSuccess={handleUploadSuccess} />
           </div>
+
+          {/* Dataset Selector */}
+          {files.length > 0 && (
+            <div className="space-y-2">
+              <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-1">Or Select Dataset</h3>
+              <select
+                value={selectedFile?.id || ''}
+                onChange={async (e) => {
+                  const file = files.find(f => f.id === Number(e.target.value));
+                  if (file) {
+                    setSelectedFile(file);
+                  }
+                }}
+                className="w-full bg-slate-950/60 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-300 outline-none focus:border-cyan-500 transition cursor-pointer"
+              >
+                {files.map(f => (
+                  <option key={f.id} value={f.id} className="bg-slate-900 text-slate-300">
+                    {f.filename} ({f.row_count} rows)
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           {/* Active Dataset Schema Schema Explorer */}
           {selectedFile && (

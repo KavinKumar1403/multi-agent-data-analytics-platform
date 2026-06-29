@@ -34,8 +34,9 @@ export default function AuthForm({ onAuthSuccess }: AuthFormProps) {
         await api.login(username, password);
         onAuthSuccess();
       }
-    } catch (err: any) {
-      setError(err.message || 'Authentication failed');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Authentication failed';
+      setError(msg);
     } finally {
       setLoading(false);
     }

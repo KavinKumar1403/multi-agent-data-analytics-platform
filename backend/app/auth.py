@@ -14,6 +14,8 @@ from app.models import User
 
 logger = logging.getLogger("app.auth")
 
+# NOTE: OAuth2PasswordBearer expects a form-encoded payload.
+# Using tokenUrl for documentation only; actual login endpoint is /api/auth/login.
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login")
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:

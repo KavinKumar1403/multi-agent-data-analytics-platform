@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useRef, DragEvent, ChangeEvent } from 'react';
-import { Upload, FileText, CheckCircle, AlertCircle, Loader } from 'lucide-react';
+import { Upload, CheckCircle, AlertCircle, Loader } from 'lucide-react';
 import { api } from '@/lib/api';
 
 interface FileUploadProps {
@@ -37,8 +37,9 @@ export default function FileUpload({ onUploadSuccess }: FileUploadProps) {
         rowCount: data.row_count,
       });
       onUploadSuccess(data.id, data.filename, data.columns);
-    } catch (err: any) {
-      setError(err.message || 'File upload failed');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'File upload failed';
+      setError(msg);
     } finally {
       setLoading(false);
     }
