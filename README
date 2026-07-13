@@ -1,29 +1,85 @@
-@"
 # Multi-Agent Data Analytics Platform
 
-A production-ready Multi-Agent Data Analytics Platform built with Next.js, FastAPI, LangGraph, Gemini AI, PostgreSQL, Pandas, Plotly, and Docker.
+Multi-Agent Data Analytics Platform is a full-stack analytics workspace built with Next.js, FastAPI, LangGraph, Pandas, Plotly, and Gemini-compatible agent fallbacks. Users can authenticate, upload CSV/XLSX datasets, query them in natural language, inspect generated SQL, review forecasts, and download PDF or HTML reports.
 
-## Features
+## What it does
 
-- CSV/XLSX Upload
-- Natural Language Data Queries
-- LangGraph Multi-Agent Workflow
-- SQL Generation
-- Analytics & Forecasting
-- Interactive Plotly Dashboards
-- PDF/HTML Report Generation
-- JWT Authentication
-- Docker Deployment
+- JWT-based register/login/logout flow
+- CSV and Excel ingestion into a SQL database
+- Natural-language query orchestration through a LangGraph workflow
+- SQL generation, validation, and execution
+- Forecasting and narrative analysis for time-series style questions
+- Plotly dashboard rendering in the browser
+- PDF and HTML report generation and download
 
-## Tech Stack
+## Repository Layout
 
-- Next.js
-- FastAPI
-- PostgreSQL
-- LangGraph
-- Gemini AI
-- Pandas
-- Plotly
-- Docker
+- `backend/` FastAPI app, LangGraph agents, SQLAlchemy models, and tests
+- `frontend/` Next.js workspace UI
+- `datasets/` sample data used for verification
+- `static/` persisted uploads and generated reports
 
-"@ | Set-Content README.md
+## Requirements
+
+- Python 3.11+ recommended
+- Node.js 20+ recommended
+- Optional: PostgreSQL if you want to override the local SQLite fallback
+- Optional: `GEMINI_API_KEY` for live Gemini-backed responses
+
+## Environment Variables
+
+Backend settings are loaded from `backend/.env` when present.
+
+- `DATABASE_URL` PostgreSQL URL, if available
+- `SQLITE_URL` local fallback database URL, defaults to `sqlite:///./platform.db`
+- `GEMINI_API_KEY` enables live Gemini responses
+- `JWT_SECRET` signing secret for access tokens
+- `ACCESS_TOKEN_EXPIRE_MINUTES` token lifetime
+
+## Run Locally
+
+Backend:
+
+```bash
+cd backend
+py -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Frontend:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open the app at `http://localhost:3000`.
+
+## Verification Flow
+
+The verified end-to-end path in this repository is:
+
+1. Register a user account
+2. Log in with JWT auth
+3. Upload `datasets/sales_data.csv`
+4. Ask a trend query such as: `Show quarterly revenue trends and predict next quarter sales.`
+5. Review the generated SQL, analysis, forecast, Plotly chart, and report links
+6. Download the PDF report and open the HTML dashboard
+
+## Offline Behavior
+
+This repo now includes deterministic fallbacks when Gemini credentials are not configured. Those fallbacks keep the workflow functional for local development and E2E verification by generating reasonable SQL, narrative analysis, and Plotly output from the uploaded data.
+
+## Tests and Checks
+
+Validated during this session:
+
+- Backend: `py -m pytest -q`
+- Frontend: `npm run build`
+- Frontend: `npm run lint`
+
+## Notes
+
+- PostgreSQL startup falls back to SQLite if the driver or database is unavailable.
+- PDF downloads now use an authenticated fetch from the frontend so the secured backend route works in the browser.
+- Generated reports are written under `static/reports/`.

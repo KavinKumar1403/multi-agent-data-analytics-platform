@@ -177,6 +177,44 @@ export default function Home() {
     setCurrentSessionId('');
   };
 
+  const downloadReport = async (reportPath: string) => {
+    try {
+      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+      if (!token) {
+        throw new Error('You must be signed in to download reports.');
+      }
+
+      const filename = reportPath.split('/').pop();
+      if (!filename) {
+        throw new Error('Invalid report path.');
+      }
+
+      const response = await fetch(`${API_BASE_URL}/api/reports/download/${filename}`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      if (!response.ok) {
+        const err = await response.json().catch(() => ({ detail: 'Failed to download report' }));
+        throw new Error(err.detail || 'Failed to download report');
+      }
+
+      const blob = await response.blob();
+      const objectUrl = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = objectUrl;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(objectUrl);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to download report';
+      setQueryError(message);
+    }
+  };
+
   const submitQuery = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!inputText.trim() || !selectedFile || isQuerying) return;
@@ -517,15 +555,14 @@ export default function Home() {
                         {/* Download Reports Button */}
                         {msg.report_path && (
                           <div className="flex flex-wrap gap-2 pt-2">
-                            <a
-                              href={`${API_BASE_URL}/api/reports/download/${msg.report_path.split('/').pop()}`}
-                              target="_blank"
-                              rel="noreferrer"
+                            <button
+                              type="button"
+                              onClick={() => downloadReport(msg.report_path!)}
                               className="px-4 py-2 bg-gradient-to-r from-cyan-500/10 to-indigo-600/10 hover:from-cyan-500/20 hover:to-indigo-600/20 border border-cyan-500/20 text-cyan-400 rounded-xl text-xs font-semibold flex items-center space-x-2 transition"
                             >
                               <Download className="w-3.5 h-3.5" />
                               <span>Download PDF Report</span>
-                            </a>
+                            </button>
                             <a
                               href={`${API_BASE_URL}/static/reports/${msg.report_path.split('/').pop()?.replace('.pdf', '.html')}`}
                               target="_blank"
