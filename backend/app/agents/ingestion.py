@@ -50,7 +50,13 @@ class DataIngestionAgent:
             non_nulls = series.dropna()
             if not non_nulls.empty and len(non_nulls) > 0:
                 is_date = True
+                quarter_pattern = re.compile(r'^\s*\d{4}[-_ ]?q[1-4]\s*$', re.IGNORECASE)
                 for val in non_nulls.head(100):  # Check sample
+                    # Quarter labels like "2023-Q1" parse as dates in pandas
+                    # but should remain strings for grouping/forecasting.
+                    if isinstance(val, str) and quarter_pattern.match(val):
+                        is_date = False
+                        break
                     try:
                         pd.to_datetime(val)
                     except (ValueError, TypeError):

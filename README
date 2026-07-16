@@ -1,6 +1,6 @@
 # Multi-Agent Data Analytics Platform
 
-Multi-Agent Data Analytics Platform is a full-stack analytics workspace built with Next.js, FastAPI, LangGraph, Pandas, Plotly, and Gemini-compatible agent fallbacks. Users can authenticate, upload CSV/XLSX datasets, query them in natural language, inspect generated SQL, review forecasts, and download PDF or HTML reports.
+Multi-Agent Data Analytics Platform is a full-stack analytics workspace built with Next.js, FastAPI, LangGraph, Pandas, Plotly, and Groq-compatible agent fallbacks. Users can authenticate, upload CSV/XLSX datasets, query them in natural language, inspect generated SQL, review forecasts, and download PDF or HTML reports.
 
 ## What it does
 
@@ -24,7 +24,7 @@ Multi-Agent Data Analytics Platform is a full-stack analytics workspace built wi
 - Python 3.11+ recommended
 - Node.js 20+ recommended
 - Optional: PostgreSQL if you want to override the local SQLite fallback
-- Optional: `GEMINI_API_KEY` for live Gemini-backed responses
+- Optional: `GROQ_API_KEY` for live Groq-backed responses
 
 ## Environment Variables
 
@@ -32,7 +32,7 @@ Backend settings are loaded from `backend/.env` when present.
 
 - `DATABASE_URL` PostgreSQL URL, if available
 - `SQLITE_URL` local fallback database URL, defaults to `sqlite:///./platform.db`
-- `GEMINI_API_KEY` enables live Gemini responses
+- `GROQ_API_KEY` enables live Groq responses
 - `JWT_SECRET` signing secret for access tokens
 - `ACCESS_TOKEN_EXPIRE_MINUTES` token lifetime
 
@@ -68,7 +68,7 @@ The verified end-to-end path in this repository is:
 
 ## Offline Behavior
 
-This repo now includes deterministic fallbacks when Gemini credentials are not configured. Those fallbacks keep the workflow functional for local development and E2E verification by generating reasonable SQL, narrative analysis, and Plotly output from the uploaded data.
+This repo now includes deterministic fallbacks when Groq credentials are not configured. Those fallbacks keep the workflow functional for local development and E2E verification by generating reasonable SQL, narrative analysis, and Plotly output from the uploaded data.
 
 ## Tests and Checks
 

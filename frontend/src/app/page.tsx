@@ -475,7 +475,7 @@ export default function Home() {
           
           <div className="flex items-center space-x-2">
             <span className="text-[10px] bg-slate-900 border border-slate-800 text-slate-400 px-3 py-1 rounded-full font-bold uppercase tracking-wider">
-              Gemini & LangGraph Engine
+              Groq & LangGraph Engine
             </span>
           </div>
         </header>
@@ -529,7 +529,7 @@ export default function Home() {
                   className={`flex flex-col space-y-2 ${msg.sender === 'user' ? 'items-end' : 'items-start'}`}
                 >
                   <div className="flex items-center space-x-2 text-[10px] text-slate-500 px-1 font-semibold">
-                    <span>{msg.sender === 'user' ? 'You' : 'Gemini Core'}</span>
+                    <span>{msg.sender === 'user' ? 'You' : 'Groq Core'}</span>
                     <span>•</span>
                     <span>{new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                   </div>
@@ -584,7 +584,7 @@ export default function Home() {
               {isQuerying && (
                 <div className="flex flex-col items-start space-y-2">
                   <div className="flex items-center space-x-2 text-[10px] text-slate-500 px-1 font-semibold">
-                    <span>Gemini Core</span>
+                    <span>Groq Core</span>
                     <span>•</span>
                     <span className="animate-pulse">Thinking...</span>
                   </div>

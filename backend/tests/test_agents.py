@@ -47,7 +47,7 @@ def test_sql_agent(test_engine, mocker):
     os.remove(csv_path)
     
     # Mock LLM response
-    mock_call = mocker.patch("app.agents.sql_agent.call_gemini")
+    mock_call = mocker.patch("app.agents.sql_agent.call_llm")
     mock_call.return_value = f"SELECT * FROM {table_name}"
     
     sql_agent = SQLAgent(test_engine)
@@ -78,7 +78,7 @@ def test_analytics_agent(mocker):
     analytics_agent = AnalyticsAgent()
     
     # Mock LLM response
-    mock_call = mocker.patch("app.agents.analytics.call_gemini")
+    mock_call = mocker.patch("app.agents.analytics.call_llm")
     mock_call.return_value = "The quarterly trends show consistent growth..."
     
     state: AgentState = {
@@ -109,7 +109,7 @@ def test_visualization_agent(mocker):
     vis_agent = VisualizationAgent()
     
     # Mock LLM response in JSON format
-    mock_call = mocker.patch("app.agents.visualization.call_gemini")
+    mock_call = mocker.patch("app.agents.visualization.call_llm")
     mock_call.return_value = json.dumps({
         "data": [{"x": ["2023-Q1"], "y": [100.0], "type": "bar"}],
         "layout": {"title": "Test Title"}

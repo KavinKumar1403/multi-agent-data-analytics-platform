@@ -5,7 +5,7 @@ import numpy as np
 from sklearn.linear_model import LinearRegression
 from typing import Dict, Any, List, Optional, Tuple
 
-from app.agents.llm import call_gemini
+from app.agents.llm import call_llm
 from app.agents.state import AgentState
 
 logger = logging.getLogger("app.agents.analytics")
@@ -143,7 +143,7 @@ class AnalyticsAgent:
     def analyze(self, state: AgentState) -> Tuple[str, Dict[str, Any]]:
         """
         Analyze the query results, perform trend calculations/forecasting,
-        and generate a textual summary via Gemini.
+        and generate a textual summary via Groq.
         """
         results = state["query_results"]
         if not results:
@@ -179,7 +179,7 @@ class AnalyticsAgent:
         # Generate descriptive statistics
         stats_desc = df.describe(include='all').to_string()
         
-        # Build prompt for Gemini to write the analysis
+        # Build prompt for Groq to write the analysis
         system_instruction = (
             "You are an expert senior data analyst.\n"
             "Summarize the database query results clearly and professionally.\n"
@@ -196,8 +196,8 @@ class AnalyticsAgent:
             f"Please write a comprehensive, professional analytical report."
         )
 
-        logger.info("Generating analytical report via Gemini...")
-        analysis_text = call_gemini(prompt, system_instruction=system_instruction)
+        logger.info("Generating analytical report via Groq...")
+        analysis_text = call_llm(prompt, system_instruction=system_instruction)
         return analysis_text, {"forecast": forecast_results, "time_col": time_col, "numeric_cols": numeric_cols}
 
     def execute_node(self, state: AgentState) -> AgentState:

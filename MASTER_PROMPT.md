@@ -23,7 +23,7 @@ You are resuming work on the Multi-Agent Data Analytics Platform repository at `
 
 ## Important Implementation Notes
 
-- `backend/app/agents/llm.py` now contains deterministic fallbacks for SQL, analysis, and Plotly generation when `GEMINI_API_KEY` is missing or Gemini returns an auth error.
+- `backend/app/agents/llm.py` now contains deterministic fallbacks for SQL, analysis, and Plotly generation when `GROQ_API_KEY` is missing or Groq returns an auth error.
 - The query fallback now returns meaningful SQL instead of `SELECT 1`.
 - The frontend report download button in `frontend/src/app/page.tsx` now fetches the protected PDF route with the JWT from local storage and downloads the blob client-side.
 - The backend report download endpoint remains protected; do not revert it to a public anchor-based link.
@@ -42,12 +42,12 @@ You are resuming work on the Multi-Agent Data Analytics Platform repository at `
 ## Known Runtime Behavior
 
 - PostgreSQL is attempted first, then SQLite fallback is used if PostgreSQL or `psycopg2` is unavailable.
-- With no Gemini key, the app still works via deterministic offline fallbacks.
+- With no Groq key, the app still works via deterministic offline fallbacks.
 - The frontend uses `NEXT_PUBLIC_API_URL` and defaults to `http://localhost:8000`.
 
 ## If You Continue Development
 
 - Preserve the current auth + upload + query + report flow.
-- Keep the deterministic fallback behavior unless you intentionally restore real Gemini usage.
+- Keep the deterministic fallback behavior unless you intentionally restore real Groq usage.
 - If you modify the frontend report links, keep the PDF route authenticated.
 - Avoid broad redesigns; the current UI and flow are already validated.

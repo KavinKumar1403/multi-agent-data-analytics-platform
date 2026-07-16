@@ -26,11 +26,11 @@ services:
     ports:
       - "8000:8000"
     environment:
-      - DATABASE_URL=postgresql://postgres:postgres@db:5432/multiagent
       - SQLITE_URL=sqlite:///./platform.db
-      - JWT_SECRET=44efd9e79430c44a2df85e13d11b8180c43029f6deeb35bdcfc978b273a0de1c
       - ACCESS_TOKEN_EXPIRE_MINUTES=60
-      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - GROQ_API_KEY=${GROQ_API_KEY}
+      - JWT_SECRET=${JWT_SECRET}
+      - DATABASE_URL=${DATABASE_URL}
     volumes:
       - ./backend/static:/app/static
     depends_on:

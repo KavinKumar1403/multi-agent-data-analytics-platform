@@ -3,7 +3,7 @@ import json
 import pandas as pd
 from typing import Dict, Any, List
 
-from app.agents.llm import call_gemini
+from app.agents.llm import call_llm
 from app.agents.state import AgentState
 
 logger = logging.getLogger("app.agents.visualization")
@@ -12,7 +12,7 @@ class VisualizationAgent:
     def generate_plotly_spec(self, state: AgentState) -> str:
         """
         Generate a Plotly JSON specification based on query results and analysis.
-        Uses JSON mode in Gemini to guarantee a parsable schema.
+        Uses JSON mode in Groq to guarantee a parsable schema.
         """
         results = state["query_results"]
         if not results:
@@ -41,10 +41,10 @@ class VisualizationAgent:
             "Generate the Plotly JSON specification."
         )
 
-        logger.info("Generating Plotly JSON specification via Gemini...")
+        logger.info("Generating Plotly JSON specification via Groq...")
         try:
             # Call with json_mode=True
-            plotly_json = call_gemini(prompt, system_instruction=system_instruction, json_mode=True)
+            plotly_json = call_llm(prompt, system_instruction=system_instruction, json_mode=True)
             
             # Basic validation
             spec = json.loads(plotly_json)

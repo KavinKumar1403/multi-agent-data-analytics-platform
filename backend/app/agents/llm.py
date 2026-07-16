@@ -11,9 +11,12 @@ from app.config import settings
 logger = logging.getLogger("app.agents.llm")
 
 
-def _build_gemini_url() -> str:
-    # Gemini API (Generative Language) REST endpoint
-    return "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
+GROQ_MODEL = "llama-3.3-70b-versatile"
+
+
+def _build_groq_url() -> str:
+    # Groq OpenAI-compatible REST endpoint
+    return "https://api.groq.com/openai/v1/chat/completions"
 
 
 def _extract_user_question(prompt: str) -> str:
@@ -166,7 +169,7 @@ def _generate_analysis_fallback(prompt: str, system_instruction: Optional[str]) 
         summary_lines.extend([
             "",
             "## Next Steps",
-            "- For richer narrative analysis, configure `GEMINI_API_KEY` so the live Gemini-backed summarizer can be used.",
+            "- For richer narrative analysis, configure `GROQ_API_KEY` so the live Groq-backed summarizer can be used.",
         ])
 
     return "\n".join(summary_lines)
@@ -273,10 +276,10 @@ def _retryable_request(
     raise RuntimeError("Request failed after retries")
 
 
-class GeminiClient:
+class GroqClient:
     def __init__(self, api_key: str, *, timeout_s: int = 45, retries: int = 2):
         if not api_key:
-            raise ValueError("GEMINI_API_KEY is missing")
+            raise ValueError("GROQ_API_KEY is missing")
         self.api_key = api_key
         self.timeout_s = timeout_s
         self.retries = retries
@@ -288,34 +291,27 @@ class GeminiClient:
         system_instruction: Optional[str] = None,
         json_mode: bool = False,
     ) -> str:
-        url = _build_gemini_url()
+        url = _build_groq_url()
 
-        # The REST API supports both plain text and parts.
-        # If system_instruction is provided, we prepend it as a first part.
-        contents: list = []
-        parts: list = []
+        # OpenAI-compatible chat format: system message first if provided.
+        messages: list = []
         if system_instruction:
-            parts.append({"text": system_instruction})
-        parts.append({"text": prompt})
-        contents.append({"role": "user", "parts": parts})
+            messages.append({"role": "system", "content": system_instruction})
+        messages.append({"role": "user", "content": prompt})
 
         payload: Dict[str, Any] = {
-            "contents": contents,
-            "generationConfig": {
-                "temperature": 0.1,
-            },
+            "model": GROQ_MODEL,
+            "messages": messages,
+            "temperature": 0.1,
         }
 
         if json_mode:
-            payload["generationConfig"]["response_mime_type"] = "application/json"
+            payload["response_format"] = {"type": "json_object"}
 
         headers = {
             "Content-Type": "application/json",
+            "Authorization": f"Bearer {self.api_key}",
         }
-
-        # API key can be sent as a query string or header. For reliability with
-        # this REST endpoint, we attach it as a query param.
-        url = f"{url}?key={self.api_key}"
 
         resp = _retryable_request(
             "POST",
@@ -328,9 +324,9 @@ class GeminiClient:
 
         if resp.ok:
             data = resp.json()
-            # Typical shape: { "candidates": [ { "content": { "parts": [ {"text": "..."} ] } } ] }
+            # Typical shape: { "choices": [ { "message": { "content": "..." } } ] }
             try:
-                return data["candidates"][0]["content"]["parts"][0].get("text", "").strip()
+                return (data["choices"][0]["message"].get("content") or "").strip()
             except Exception:
                 # Fallback: return raw JSON text if structure differs
                 return json.dumps(data)
@@ -344,37 +340,37 @@ class GeminiClient:
         # If auth fails (401/403), return deterministic fallback so the
         # rest of the app can still be exercised.
         if resp.status_code in (401, 403):
-            # Bubble up an auth-specific exception type so call_gemini can
+            # Bubble up an auth-specific exception type so call_llm can
             # fall back gracefully.
-            raise PermissionError(f"Gemini auth failed {resp.status_code}: {err}")
+            raise PermissionError(f"Groq auth failed {resp.status_code}: {err}")
 
-        raise RuntimeError(f"Gemini REST error {resp.status_code}: {err}")
-
-
+        raise RuntimeError(f"Groq REST error {resp.status_code}: {err}")
 
 
-_gemini_client: Optional[GeminiClient] = None
+
+
+_groq_client: Optional[GroqClient] = None
 # Initialize only when API key is actually present.
-# When missing, keep _gemini_client as None so call_gemini can fall back.
-if getattr(settings, "GEMINI_API_KEY", None):
+# When missing, keep _groq_client as None so call_llm can fall back.
+if getattr(settings, "GROQ_API_KEY", None):
     try:
-        _gemini_client = GeminiClient(settings.GEMINI_API_KEY)
+        _groq_client = GroqClient(settings.GROQ_API_KEY)
     except Exception as e:
-        logger.error(f"Failed to initialize GeminiClient: {e}")
-        _gemini_client = None
+        logger.error(f"Failed to initialize GroqClient: {e}")
+        _groq_client = None
 
 
 
-def call_gemini(prompt: str, system_instruction: Optional[str] = None, json_mode: bool = False) -> str:
-    """Centralized Gemini call wrapper.
+def call_llm(prompt: str, system_instruction: Optional[str] = None, json_mode: bool = False) -> str:
+    """Centralized Groq call wrapper.
 
-    If Gemini is not configured, returns deterministic fallback responses so
+    If Groq is not configured, returns deterministic fallback responses so
     the rest of the pipeline can be exercised in local/dev E2E.
     """
 
-    if _gemini_client is None:
+    if _groq_client is None:
         logger.warning(
-            "Gemini client is not initialized (missing/invalid GEMINI_API_KEY). Returning fallback response."
+            "Groq client is not initialized (missing/invalid GROQ_API_KEY). Returning fallback response."
         )
         if json_mode:
             return _generate_plotly_fallback(prompt)
@@ -388,15 +384,15 @@ def call_gemini(prompt: str, system_instruction: Optional[str] = None, json_mode
         return _generate_analysis_fallback(prompt, system_instruction)
 
     try:
-        return _gemini_client.generate_content(
+        return _groq_client.generate_content(
             prompt=prompt,
             system_instruction=system_instruction,
             json_mode=json_mode,
         )
     except Exception as e:
         # Auth / permission / REST failures should not break the entire pipeline in dev.
-        # Gemini often returns a 401 with various auth error payloads; normalize to a fallback.
-        logger.warning(f"Gemini call failed. Using fallback response. Error: {e}")
+        # Groq may return a 401 with various auth error payloads; normalize to a fallback.
+        logger.warning(f"Groq call failed. Using fallback response. Error: {e}")
         if json_mode:
             return _generate_plotly_fallback(prompt)
 

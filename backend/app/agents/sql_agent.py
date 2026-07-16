@@ -4,7 +4,7 @@ from sqlalchemy import text
 from sqlalchemy.engine import Engine
 from typing import Dict, Any, List, Tuple, Optional
 
-from app.agents.llm import call_gemini
+from app.agents.llm import call_llm
 from app.agents.state import AgentState
 
 logger = logging.getLogger("app.agents.sql")
@@ -49,7 +49,7 @@ class SQLAgent:
         )
 
         logger.info(f"Generating SQL for dialect '{dialect}' and table '{table_name}'...")
-        raw_sql = call_gemini(prompt, system_instruction=system_instruction)
+        raw_sql = call_llm(prompt, system_instruction=system_instruction)
         cleaned_sql = self.clean_markdown_sql(raw_sql)
         logger.info(f"Generated SQL:\n{cleaned_sql}")
         return cleaned_sql
