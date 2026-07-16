@@ -2,6 +2,7 @@ import logging
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, declarative_base
 from sqlalchemy.exc import OperationalError
+from sqlalchemy.pool import StaticPool
 from app.config import settings
 
 logger = logging.getLogger("app.database")
@@ -22,9 +23,16 @@ try:
         logger.info("Successfully connected to PostgreSQL database!")
 except (OperationalError, Exception) as e:
     logger.warning(f"PostgreSQL connection failed: {e}. Falling back to SQLite database at {settings.SQLITE_URL}...")
+    sqlite_connect_args = {"check_same_thread": False} if settings.SQLITE_URL.startswith("sqlite") else {}
+    sqlite_engine_kwargs = {}
+
+    if settings.SQLITE_URL.startswith("sqlite") and ":memory:" in settings.SQLITE_URL:
+        sqlite_engine_kwargs["poolclass"] = StaticPool
+
     engine = create_engine(
         settings.SQLITE_URL,
-        connect_args={"check_same_thread": False} if settings.SQLITE_URL.startswith("sqlite") else {}
+        connect_args=sqlite_connect_args,
+        **sqlite_engine_kwargs,
     )
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
